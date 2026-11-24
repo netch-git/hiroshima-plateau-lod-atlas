@@ -1,0 +1,56 @@
+{
+  "model": "Omni 1.2 Flash",
+  "duration_sec": 10,
+  "count": 1,
+  "aspect_ratio": "16:9",
+  "tiers": {
+    "draft": {
+      "generation_resolution": "360p",
+      "upscale_target": "720p アップスケール済み",
+      "credits_per_cut": 10,
+      "upscale_credits": 0,
+      "total_credits": 30,
+      "notes": "Fits inside daily 50-credit allowance; 360p sources offer 720p upscale (0 cr) in the 2026-11-24 UI."
+    },
+    "production": {
+      "generation_resolution": "720p",
+      "upscale_target": "1080p",
+      "credits_per_cut": 30,
+      "upscale_credits": 0,
+      "total_credits": 90,
+      "notes": "9.0% of monthly 1,000 Google AI Pro credits; produces final 1080p clips."
+    }
+  },
+  "cuts": [
+    {
+      "id": "cut1",
+      "title": "JR広島駅(minamoa)〜猿猴川〜比治山北麓",
+      "altitude_m": "120 -> 180",
+      "start_image": "keyframes/cut1_start.png",
+      "end_image": "keyframes/cut1_end.png",
+      "prompt": "1枚目を開始フレーム、2枚目を終了フレームとして使用。街並み・河川・建物の配置は維持し、JR広島駅の新駅ビル（minamoa）と2階へ上る路面電車高架橋から猿猴川を越えて比治山北麓へ滑らかに南下上昇する12月夕方の高度ドローン空撮映像。右前方から差す低い黄金色の夕陽と澄んだ冬の大気、川面の反射、小さく行き交う車と路面電車をフォトリアルに描写。画面の切り替わりなし、穏やかな高空の風音のみ。"
+    },
+    {
+      "id": "cut2",
+      "title": "比治山西側旋回〜霞キャンパス・京橋川展望",
+      "altitude_m": "180 -> 220",
+      "start_image": "keyframes/cut2_start.png",
+      "end_image": "keyframes/cut2_end.png",
+      "prompt": "1枚目を開始フレーム、2枚目を終了フレームとして使用。比治山の地形と周囲の建物配置・滑らかなカメラ移動を維持し、木々に覆われた比治山西側上空を旋回しながら広島市南区の市街地と京橋川を一望する12月夕方の連続ドローン空撮。右方向（西南西）からの低い夕陽がビルの屋根と山の斜面に長い影を落とすフォトリアル映像。カット割りなし、安定したジンバル動作。"
+    },
+    {
+      "id": "cut3",
+      "title": "県立広島病院〜県立広島大学（広島キャンパス）降下",
+      "altitude_m": "200 -> 110",
+      "start_image": "keyframes/cut3_start.png",
+      "end_image": "keyframes/cut3_end.png",
+      "prompt": "1枚目を開始フレーム、2枚目を終了フレームとして使用。道路・病院・大学キャンパスの配置を維持したまま、県立広島病院上空から県立広島大学（広島キャンパス）へ向かって優雅に降下する12月夕方のドローン空撮エンディング。遠景に夕陽に染まる広島湾の地平線を望み、夕暮れの街灯りがわずかに灯り始める温かな冬のゴールデンアワー。画面の切り替わりなし。"
+    }
+  ],
+  "attribution_credits": {
+    "plateau": "本映像の一部は、国土交通省「3D都市モデル（Project PLATEAU）広島市（2024年度）」（CC BY 4.0）を加工して作成しています。",
+    "gsi": "出典：国土地理院（地理院タイル：標高タイル・全国最新写真（シームレス））を加工して作成",
+    "dobox_optional": "広島県インフラマネジメント基盤（DoboX）オープンデータを加工して作成（※併用時のみ記載）",
+    "ai_simulation_note": "本映像は公的オープンデータをもとに3D構築およびAI映像化（Google Flow / SynthID付与）を行ったシミュレーション映像です。"
+  }
+}

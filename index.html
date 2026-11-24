@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLATEAU 34100 / HIROSHIMA — LOD2 &amp; LOD1 Coverage Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  :root {
+    --paper: #F4F2ED;
+    --paper-alt: #EAE7DF;
+    --concrete: #DCD8CE;
+    --ink: #111111;
+    --ink-muted: #57554F;
+    --ink-faint: #8C8980;
+    --lod2: #0F5C3A;
+    --lod2-soft: rgba(15, 92, 58, 0.28);
+    --lod1: #6E6D68;
+    --lod1-soft: rgba(110, 109, 104, 0.14);
+    --vermilion: #D92B1E;
+    --rule: 1.5px solid #111111;
+    --rule-thin: 1px solid #C8C4BA;
+    --sans: "Inter", "Helvetica Neue", "Noto Sans JP", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    display: grid;
+    grid-template-rows: 56px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Masthead — Swiss Art Book Title Strip */
+  .masthead {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    background: var(--paper);
+    border-bottom: var(--rule);
+    z-index: 1000;
+  }
+
+  .masthead-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 22px;
+  }
+
+  .plate-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 5px 9px;
+    text-transform: uppercase;
+  }
+
+  .masthead-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  .masthead-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+    border-left: var(--rule-thin);
+    padding-left: 16px;
+  }
+
+  .masthead-stats {
+    display: flex;
+    align-items: stretch;
+    border-left: var(--rule);
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 18px;
+    border-right: var(--rule-thin);
+    min-width: 112px;
+  }
+
+  .stat-cell:last-child {
+    border-right: none;
+  }
+
+  .stat-k {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .stat-v {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .stat-v.lod2 { color: var(--lod2); }
+  .stat-v.lod1 { color: var(--ink-muted); }
+
+  /* Workspace Grid */
+  .workspace {
+    display: grid;
+    grid-template-columns: 392px 1fr;
+    min-height: 0;
+    height: 100%;
+  }
+
+  /* Left Architectural Exhibition Panel */
+  .sidebar {
+    background: var(--paper);
+    border-right: var(--rule);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-track { background: var(--paper-alt); }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--ink); }
+
+  .section {
+    padding: 18px 22px;
+    border-bottom: var(--rule);
+  }
+
+  .section:last-child {
+    border-bottom: none;
+  }
+
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .sec-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .sec-note {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+  }
+
+  /* Brutalist Segmented Controls */
+  .seg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: var(--rule);
+    background: var(--paper);
+  }
+
+  .seg-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-right: var(--rule);
+    padding: 8px 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn:hover { background: var(--paper-alt); }
+  .seg-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: var(--rule-thin);
+    font-size: 12px;
+  }
+
+  .toggle-group {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid var(--ink);
+  }
+
+  .swatch.lod2 { background: var(--lod2); }
+  .swatch.lod1 { background: #B8B5AC; }
+
+  /* Preset Catalog Cards */
+  .preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .preset-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--paper);
+    border: var(--rule);
+    padding: 10px 12px;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 26px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.12s;
+  }
+
+  .preset-btn:hover { background: var(--paper-alt); }
+  .preset-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .preset-idx {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid currentColor;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .preset-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .preset-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    opacity: 0.72;
+    margin-top: 2px;
+  }
+
+  .preset-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 6px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+
+  .preset-badge.full {
+    color: var(--lod2);
+    border-color: var(--lod2);
+  }
+
+  .preset-btn.active .preset-badge.full {
+    color: #7EE2B0;
+    border-color: #7EE2B0;
+  }
+
+  /* Route Composer */
+  .composer-hint {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    margin: 0 0 12px 0;
+  }
+
+  .coord-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: var(--rule);
+    background: var(--paper-alt);
+  }
+
+  .coord-box {
+    padding: 9px 10px;
+    border-right: var(--rule);
+  }
+
+  .coord-box:last-child { border-right: none; }
+
+  .coord-lbl {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+
+  .coord-val {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .slider-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-brutal {
+    appearance: none;
+    background: var(--paper);
+    color: var(--ink);
+    border: var(--rule);
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .btn-brutal:hover { background: var(--paper-alt); }
+  .btn-brutal.primary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-brutal.primary:hover { background: #2A2A2A; }
+
+  /* Telemetry Panel */
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: var(--rule);
+  }
+
+  .tel-cell {
+    padding: 10px;
+    border-right: var(--rule);
+  }
+
+  .tel-cell:last-child { border-right: none; }
+
+  .tel-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .tel-num {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 3px;
+  }
+
+  .meter-bar {
+    height: 10px;
+    border: var(--rule);
+    background: var(--paper-alt);
+    margin-top: 10px;
+    position: relative;
+  }
+
+  .meter-fill {
+    height: 100%;
+    background: var(--lod2);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+
+  .status-stamp {
+    margin-top: 10px;
+    padding: 7px 10px;
+    border: var(--rule);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .status-stamp.full {
+    background: var(--lod2);
+    color: var(--paper);
+    border-color: var(--lod2);
+  }
+
+  .status-stamp.hybrid {
+    background: var(--paper-alt);
+    color: var(--ink);
+  }
+
+  /* Code Output */
+  .code-block {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    background: #171717;
+    color: #ECE9E2;
+    padding: 12px;
+    border: var(--rule);
+    white-space: pre;
+    overflow-x: auto;
+    margin: 0 0 10px 0;
+  }
+
+  /* Map Canvas */
+  .map-stage {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    background: var(--concrete);
+  }
+
+  #map {
+    height: 100%;
+    width: 100%;
+    background: var(--concrete);
+  }
+
+  .map-mono .leaflet-tile-pane {
+    filter: grayscale(88%) contrast(1.06) brightness(0.99);
+  }
+
+  /* Exhibition Floating Legend & Reticle */
+  .exhibit-caption {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    z-index: 800;
+    background: rgba(244, 242, 237, 0.94);
+    border: var(--rule);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+
+  .cursor-readout {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 800;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+  }
+
+  .leaflet-control-zoom {
+    border: var(--rule) !important;
+    box-shadow: none !important;
+  }
+
+  .leaflet-control-zoom a {
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+    font-family: var(--mono) !important;
+    font-weight: 600 !important;
+    border-bottom: var(--rule) !important;
+  }
+
+  .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+  .leaflet-control-zoom a:hover { background: var(--ink) !important; color: var(--paper) !important; }
+
+  .leaflet-tooltip.mesh-tip {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    box-shadow: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 9px;
+    line-height: 1.45;
+  }
+
+  .leaflet-tooltip.mesh-tip::before { display: none; }
+
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
+    .sidebar { border-right: none; border-bottom: var(--rule); }
+    .masthead-sub, .masthead-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="masthead">
+    <div class="masthead-left">
+      <span class="plate-tag">PLATE 34100</span>
+      <h1 class="masthead-title">Hiroshima LOD2 / LOD1 Coverage Atlas</h1>
+      <span class="masthead-sub">PROJECT PLATEAU 2024 VERIFIED INDEX · GSI TILES</span>
+    </div>
+    <div class="masthead-stats">
+      <div class="stat-cell">
+        <span class="stat-k">LOD2 TEXTURED</span>
+        <span class="stat-v lod2" id="stat-lod2">—</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-k">LOD1 ONLY</span>
+        <span class="stat-v lod1" id="stat-lod1">—</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-k">TOTAL MESHES</span>
+        <span class="stat-v" id="stat-total">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <!-- 01 Basemap & Layers -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">01 / Basemap &amp; Layers</span>
+          <span class="sec-note">GSI XYZ</span>
+        </div>
+        <div class="seg-grid" id="basemap-controls">
+          <button class="seg-btn active" data-map="pale">淡色地図</button>
+          <button class="seg-btn" data-map="std">標準地図</button>
+          <button class="seg-btn" data-map="photo">航空写真</button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-group">
+            <label class="chk-label"><input type="checkbox" id="chk-lod2" checked><span class="swatch lod2"></span>LOD2 外壁</label>
+            <label class="chk-label"><input type="checkbox" id="chk-lod1" checked><span class="swatch lod1"></span>LOD1</label>
+          </div>
+          <label class="chk-label"><input type="checkbox" id="chk-mono" checked>MONO</label>
+        </div>
+      </section>
+
+      <!-- 02 Curated Presets -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">02 / Curated Routes</span>
+          <span class="sec-note">PRESETS</span>
+        </div>
+        <div class="preset-list">
+          <button class="preset-btn active" data-preset="station_to_peace_park">
+            <span class="preset-idx">A</span>
+            <div>
+              <div class="preset-title">JR広島駅 → 八丁堀・紙屋町 → 平和記念公園</div>
+              <div class="preset-sub">2.0 km · 都心デルタ横断</div>
+            </div>
+            <span class="preset-badge full">100% LOD2</span>
+          </button>
+          <button class="preset-btn" data-preset="castle_to_peace_park">
+            <span class="preset-idx">B</span>
+            <div>
+              <div class="preset-title">広島城 → 紙屋町 → 平和記念公園</div>
+              <div class="preset-sub">1.4 km · ランドマーク南下</div>
+            </div>
+            <span class="preset-badge full">100% LOD2</span>
+          </button>
+          <button class="preset-btn" data-preset="station_to_puh">
+            <span class="preset-idx">C</span>
+            <div>
+              <div class="preset-title">JR広島駅 → 比治山 → 県立広島大学</div>
+              <div class="preset-sub">3.6 km · 既存ハイブリッド</div>
+            </div>
+            <span class="preset-badge">HYBRID</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 03 Interactive Composer -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">03 / Route Composer</span>
+          <span class="sec-note">CLICK MAP A → B</span>
+        </div>
+        <p class="composer-hint">地図上をクリックすると <strong>A（始点）→ B（終点）</strong> を自由に配置し、対象メッシュと LOD2 外壁カバー率を即時計算します。</p>
+        <div class="coord-grid">
+          <div class="coord-box">
+            <div class="coord-lbl">START (A)</div>
+            <div class="coord-val" id="val-start">—</div>
+          </div>
+          <div class="coord-box">
+            <div class="coord-lbl">END (B)</div>
+            <div class="coord-val" id="val-end">—</div>
+          </div>
+        </div>
+        <div class="slider-row">
+          <span>BUFFER</span>
+          <input type="range" id="buffer-slider" min="300" max="1200" step="50" value="650">
+          <span id="buffer-val">650 m</span>
+        </div>
+        <div class="action-row">
+          <button class="btn-brutal" id="btn-focus-lod2">LOD2域へ移動</button>
+          <button class="btn-brutal" id="btn-swap">A ⇄ B 反転</button>
+        </div>
+      </section>
+
+      <!-- 04 Telemetry -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">04 / Coverage Telemetry</span>
+          <span class="sec-note">REALTIME</span>
+        </div>
+        <div class="telemetry-grid">
+          <div class="tel-cell">
+            <div class="tel-label">DISTANCE</div>
+            <div class="tel-num" id="tel-dist">—</div>
+          </div>
+          <div class="tel-cell">
+            <div class="tel-label">MESHES</div>
+            <div class="tel-num" id="tel-meshes">—</div>
+          </div>
+          <div class="tel-cell">
+            <div class="tel-label">LOD2 RATIO</div>
+            <div class="tel-num" id="tel-ratio">—</div>
+          </div>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+        <div class="status-stamp full" id="status-stamp">
+          <span id="status-text">FULL LOD2 VERIFIED</span>
+          <span id="status-detail">0 LOD1</span>
+        </div>
+      </section>
+
+      <!-- 05 Colab Code Export -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">05 / Colab Step 0 Snippet</span>
+          <span class="sec-note">COPY &amp; PASTE</span>
+        </div>
+        <pre class="code-block" id="colab-code"></pre>
+        <button class="btn-brutal primary" style="width:100%;" id="btn-copy">COPY COLAB PARAMETERS</button>
+      </section>
+    </aside>
+
+    <section class="map-stage map-mono" id="map-stage">
+      <div id="map"></div>
+      <div class="exhibit-caption">
+        <strong>FIG. 01</strong> — 緑枠（11メッシュ）が広島市内で LOD2 外壁テクスチャが完全反映される範囲です。<br>
+        赤破線＝選択ルート対象メッシュ ｜ 黄線＝ドローン軌道 ｜ 出典：国土交通省 PLATEAU 2024・国土地理院
+      </div>
+      <div class="cursor-readout" id="cursor-readout">LAT 34.39500 / LON 132.46800</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const MESH_DATA = {"total_bldg":412,"lod2_textured":["51324366","51324367","51324368","51324369","51324376","51324377","51324378","51324379","51324386","51324387","51324388"],"lod1_only":["51323473","51323474","51323482","51323483","51323484","51323492","51323493","51323494","51324218","51324219","51324227","51324228","51324229","51324237","51324238","51324239","51324246","51324247","51324248","51324249","51324256","51324257","51324258","51324259","51324266","51324267","51324268","51324269","51324276","51324277","51324278","51324279","51324285","51324286","51324287","51324288","51324289","51324295","51324297","51324298","51324299","51324307","51324315","51324316","51324317","51324322","51324323","51324324","51324325","51324326","51324327","51324328","51324329","51324330","51324331","51324332","51324333","51324334","51324335","51324336","51324337","51324338","51324339","51324340","51324341","51324342","51324343","51324344","51324345","51324346","51324347","51324348","51324349","51324350","51324351","51324352","51324353","51324354","51324355","51324356","51324357","51324358","51324359","51324360","51324361","51324362","51324363","51324364","51324365","51324370","51324371","51324372","51324373","51324374","51324375","51324380","51324381","51324382","51324383","51324384","51324385","51324389","51324390","51324391","51324392","51324393","51324394","51324395","51324396","51324397","51324398","51324399","51324401","51324402","51324403","51324411","51324412","51324413","51324414","51324420","51324421","51324422","51324423","51324430","51324431","51324432","51324433","51324440","51324441","51324442","51324450","51324451","51324452","51324454","51324455","51324457","51324460","51324462","51324463","51324464","51324465","51324466","51324467","51324472","51324473","51324474","51324475","51324476","51324480","51324481","51324483","51324484","51324485","51324486","51324487","51324490","51324491","51324493","51324494","51324495","51324496","51324497","51324498","51324499","51324590","51325205","51325207","51325208","51325209","51325214","51325215","51325216","51325217","51325218","51325219","51325224","51325225","51325228","51325229","51325235","51325239","51325249","51325259","51325300","51325301","51325302","51325303","51325304","51325305","51325306","51325307","51325308","51325309","51325310","51325311","51325312","51325313","51325314","51325315","51325316","51325317","51325318","51325319","51325320","51325321","51325322","51325323","51325324","51325325","51325326","51325327","51325328","51325329","51325330","51325331","51325332","51325333","51325334","51325335","51325336","51325337","51325338","51325339","51325340","51325341","51325342","51325343","51325345","51325346","51325347","51325348","51325349","51325350","51325351","51325352","51325353","51325354","51325355","51325356","51325357","51325358","51325359","51325360","51325361","51325362","51325363","51325364","51325365","51325366","51325367","51325368","51325369","51325371","51325372","51325373","51325374","51325375","51325376","51325377","51325378","51325379","51325381","51325382","51325384","51325385","51325386","51325387","51325389","51325395","51325400","51325401","51325402","51325404","51325405","51325406","51325407","51325408","51325409","51325410","51325411","51325412","51325413","51325414","51325415","51325416","51325417","51325418","51325419","51325420","51325421","51325422","51325423","51325424","51325425","51325426","51325427","51325430","51325432","51325433","51325434","51325435","51325440","51325442","51325443","51325444","51325445","51325446","51325447","51325450","51325451","51325452","51325453","51325454","51325455","51325456","51325460","51325461","51325462","51325463","51325464","51325465","51325466","51325467","51325470","51325471","51325472","51325473","51325474","51325475","51325476","51325480","51325481","51325482","51325483","51325484","51325485","51325486","51325490","51325491","51325492","51325493","51325494","51325496","51325500","51325510","51325511","51325520","51325521","51325522","51326304","51326305","51326306","51326314","51326315","51326316","51326318","51326319","51326325","51326326","51326328","51326329","51326337","51326338","51326339","51326347","51326348","51326349","51326358","51326400","51326401","51326403","51326404","51326410","51326411","51326412","51326420","51326421","51326422","51326430","51326431","51326432","51326440","51326441","51326442","51326450","51326451","51326452","51326453","51326460","51326461","51326462","51326463","51326470","51326471","51326473","51326474","51326481","51326490","51326491","51327400","51327402"],"bridge":["51324378"]};
+
+const PRESETS = {
+  station_to_peace_park: {
+    id: "station_to_peace_park",
+    startName: "JR広島駅",
+    endName: "平和記念公園",
+    start: [34.39772, 132.47542],
+    end: [34.39547, 132.45359],
+    buffer: 550,
+  },
+  castle_to_peace_park: {
+    id: "castle_to_peace_park",
+    startName: "広島城",
+    endName: "平和記念公園",
+    start: [34.40265, 132.45905],
+    end: [34.39100, 132.45250],
+    buffer: 500,
+  },
+  station_to_puh: {
+    id: "station_to_puh",
+    startName: "JR広島駅",
+    endName: "県立広島大学",
+    start: [34.39772, 132.47542],
+    end: [34.36619, 132.46835],
+    buffer: 850,
+  },
+};
+
+document.getElementById("stat-lod2").textContent = String(MESH_DATA.lod2_textured.length);
+document.getElementById("stat-lod1").textContent = String(MESH_DATA.lod1_only.length);
+document.getElementById("stat-total").textContent = String(MESH_DATA.total_bldg);
+
+function mesh3Bounds(code) {
+  const p = parseInt(code.slice(0, 2), 10);
+  const q = parseInt(code.slice(2, 4), 10);
+  const r = parseInt(code[4], 10);
+  const s = parseInt(code[5], 10);
+  const t = parseInt(code[6], 10);
+  const u = parseInt(code[7], 10);
+  const latS = (p * 40 + r * 5 + t * 0.5) / 60;
+  const latN = latS + 0.5 / 60;
+  const lonW = 100 + q + (s * 7.5 + u * 0.9375) / 60;
+  const lonE = lonW + 0.9375 / 60;
+  return { latS, latN, lonW, lonE, latC: (latS + latN) / 2, lonC: (lonW + lonE) / 2 };
+}
+
+const M_PER_LAT = 110929.0;
+const M_PER_LON = 111320.0 * Math.cos(34.395 * Math.PI / 180);
+
+function distToSegM(latP, lonP, latA, lonA, latB, lonB) {
+  const px = (lonP - lonA) * M_PER_LON;
+  const py = (latP - latA) * M_PER_LAT;
+  const bx = (lonB - lonA) * M_PER_LON;
+  const by = (latB - latA) * M_PER_LAT;
+  const len2 = bx * bx + by * by;
+  if (len2 < 1e-6) return Math.hypot(px, py);
+  const t = Math.max(0, Math.min(1, (px * bx + py * by) / len2));
+  return Math.hypot(px - t * bx, py - t * by);
+}
+
+// Initialize Leaflet Map
+const map = L.map("map", {
+  center: [34.3945, 132.470],
+  zoom: 14,
+  zoomControl: true,
+  attributionControl: false,
+});
+
+const baseLayers = {
+  pale: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom: 18 }),
+  std: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", { maxZoom: 18 }),
+  photo: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { maxZoom: 18 }),
+};
+let activeBase = baseLayers.pale.addTo(map);
+
+const lod1Layer = L.layerGroup().addTo(map);
+const lod2Layer = L.layerGroup().addTo(map);
+const selectedLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
+
+const lod2Set = new Set(MESH_DATA.lod2_textured);
+const bridgeSet = new Set(MESH_DATA.bridge);
+const allMeshes = [...MESH_DATA.lod2_textured, ...MESH_DATA.lod1_only].map(code => ({
+  code,
+  isLod2: lod2Set.has(code),
+  hasBridge: bridgeSet.has(code),
+  b: mesh3Bounds(code),
+}));
+
+allMeshes.forEach(item => {
+  const rect = L.rectangle([[item.b.latS, item.b.lonW], [item.b.latN, item.b.lonE]], {
+    color: item.isLod2 ? "#0F5C3A" : "#6E6D68",
+    weight: item.isLod2 ? 1.8 : 0.7,
+    fillColor: item.isLod2 ? "#0F5C3A" : "#6E6D68",
+    fillOpacity: item.isLod2 ? 0.28 : 0.10,
+  });
+  const tag = item.isLod2 ? "LOD2 + FACADE TEXTURE" : "LOD1 BOX ONLY";
+  const br = item.hasBridge ? " · BRIDGE ANCHOR" : "";
+  rect.bindTooltip(
+    `<strong>${item.code}</strong><br>${tag}${br}<br>N ${item.b.latC.toFixed(4)} / E ${item.b.lonC.toFixed(4)}`,
+    { className: "mesh-tip", sticky: true }
+  );
+  rect.addTo(item.isLod2 ? lod2Layer : lod1Layer);
+});
+
+// Route state
+let routeState = {
+  presetId: "station_to_peace_park",
+  start: [...PRESETS.station_to_peace_park.start],
+  end: [...PRESETS.station_to_peace_park.end],
+  buffer: PRESETS.station_to_peace_park.buffer,
+  clickStage: 0,
+};
+
+function makePinIcon(label, bg) {
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:24px;height:24px;background:${bg};color:#F4F2ED;border:1.5px solid #111;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">${label}</div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
+}
+
+function updateRouteView() {
+  selectedLayer.clearLayers();
+  routeLayer.clearLayers();
+
+  const [sLat, sLon] = routeState.start;
+  const [eLat, eLon] = routeState.end;
+  const distM = Math.hypot((eLon - sLon) * M_PER_LON, (eLat - sLat) * M_PER_LAT);
+
+  const hit = allMeshes.filter(m => distToSegM(m.b.latC, m.b.lonC, sLat, sLon, eLat, eLon) <= routeState.buffer);
+  const hitLod2 = hit.filter(m => m.isLod2);
+  const hitLod1 = hit.filter(m => !m.isLod2);
+  const ratio = hit.length ? (100 * hitLod2.length / hit.length) : 0;
+
+  hit.forEach(item => {
+    L.rectangle([[item.b.latS, item.b.lonW], [item.b.latN, item.b.lonE]], {
+      color: "#D92B1E",
+      weight: 2,
+      dashArray: "5 4",
+      fill: false,
+      interactive: false,
+    }).addTo(selectedLayer);
+  });
+
+  L.polyline([[sLat, sLon], [eLat, eLon]], {
+    color: "#111111",
+    weight: 4,
+    interactive: false,
+  }).addTo(routeLayer);
+  L.polyline([[sLat, sLon], [eLat, eLon]], {
+    color: "#F2C94C",
+    weight: 2,
+    interactive: false,
+  }).addTo(routeLayer);
+
+  L.marker([sLat, sLon], { icon: makePinIcon("A", "#111111") }).addTo(routeLayer);
+  L.marker([eLat, eLon], { icon: makePinIcon("B", "#D92B1E") }).addTo(routeLayer);
+
+  document.getElementById("val-start").textContent = `${sLat.toFixed(5)}, ${sLon.toFixed(5)}`;
+  document.getElementById("val-end").textContent = `${eLat.toFixed(5)}, ${eLon.toFixed(5)}`;
+  document.getElementById("buffer-slider").value = String(routeState.buffer);
+  document.getElementById("buffer-val").textContent = `${routeState.buffer} m`;
+
+  document.getElementById("tel-dist").textContent = `${(distM / 1000).toFixed(2)} km`;
+  document.getElementById("tel-meshes").textContent = `${hit.length}`;
+  document.getElementById("tel-ratio").textContent = `${ratio.toFixed(0)}%`;
+  document.getElementById("meter-fill").style.width = `${ratio.toFixed(1)}%`;
+
+  const stamp = document.getElementById("status-stamp");
+  const isFull = hit.length > 0 && hitLod1.length === 0;
+  stamp.className = "status-stamp " + (isFull ? "full" : "hybrid");
+  document.getElementById("status-text").textContent = isFull ? "FULL LOD2 TEXTURED VERIFIED" : "HYBRID (LOD2 + LOD1)";
+  document.getElementById("status-detail").textContent = `${hitLod2.length} LOD2 / ${hitLod1.length} LOD1`;
+
+  const isCustom = routeState.presetId === "custom";
+  const snippet = isCustom
+    ? [
+        `ROUTE_PRESET = "custom"`,
+        `CUSTOM_ROUTE_NAME = "hiroshima_custom_route"`,
+        `CUSTOM_START_LAT = ${sLat.toFixed(5)}`,
+        `CUSTOM_START_LON = ${sLon.toFixed(5)}`,
+        `CUSTOM_END_LAT = ${eLat.toFixed(5)}`,
+        `CUSTOM_END_LON = ${eLon.toFixed(5)}`,
+        `REQUIRE_FULL_LOD2_TEXTURE = ${isFull ? "True" : "False"}`,
+      ].join("\n")
+    : [
+        `ROUTE_PRESET = "${routeState.presetId}"`,
+        `REQUIRE_FULL_LOD2_TEXTURE = ${isFull ? "True" : "False"}`,
+        `# LOD2 Textured: ${hitLod2.length}/${hit.length} (${ratio.toFixed(1)}%)`,
+      ].join("\n");
+  document.getElementById("colab-code").textContent = snippet;
+}
+
+// Map interactions
+map.on("mousemove", e => {
+  document.getElementById("cursor-readout").textContent =
+    `LAT ${e.latlng.lat.toFixed(5)} / LON ${e.latlng.lng.toFixed(5)}`;
+});
+
+map.on("click", e => {
+  routeState.presetId = "custom";
+  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+  if (routeState.clickStage === 0) {
+    routeState.start = [e.latlng.lat, e.latlng.lng];
+    routeState.clickStage = 1;
+  } else {
+    routeState.end = [e.latlng.lat, e.latlng.lng];
+    routeState.clickStage = 0;
+  }
+  updateRouteView();
+});
+
+// UI controls
+document.querySelectorAll("#basemap-controls .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#basemap-controls .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    map.removeLayer(activeBase);
+    activeBase = baseLayers[btn.dataset.map].addTo(map);
+    const monoChk = document.getElementById("chk-mono");
+    if (btn.dataset.map === "photo") {
+      monoChk.checked = false;
+      document.getElementById("map-stage").classList.remove("map-mono");
+    }
+  });
+});
+
+document.getElementById("chk-lod2").addEventListener("change", e => {
+  if (e.target.checked) lod2Layer.addTo(map); else map.removeLayer(lod2Layer);
+});
+document.getElementById("chk-lod1").addEventListener("change", e => {
+  if (e.target.checked) lod1Layer.addTo(map); else map.removeLayer(lod1Layer);
+});
+document.getElementById("chk-mono").addEventListener("change", e => {
+  document.getElementById("map-stage").classList.toggle("map-mono", e.target.checked);
+});
+
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const p = PRESETS[btn.dataset.preset];
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    routeState = {
+      presetId: p.id,
+      start: [...p.start],
+      end: [...p.end],
+      buffer: p.buffer,
+      clickStage: 0,
+    };
+    updateRouteView();
+    map.fitBounds([p.start, p.end], { padding: [90, 90], maxZoom: 14 });
+  });
+});
+
+document.getElementById("buffer-slider").addEventListener("input", e => {
+  routeState.buffer = parseInt(e.target.value, 10);
+  updateRouteView();
+});
+
+document.getElementById("btn-focus-lod2").addEventListener("click", () => {
+  map.fitBounds([[34.3833, 132.4500], [34.4083, 132.5000]], { padding: [40, 40] });
+});
+
+document.getElementById("btn-swap").addEventListener("click", () => {
+  const tmp = routeState.start;
+  routeState.start = routeState.end;
+  routeState.end = tmp;
+  routeState.presetId = "custom";
+  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+  updateRouteView();
+});
+
+document.getElementById("btn-copy").addEventListener("click", async () => {
+  const text = document.getElementById("colab-code").textContent;
+  await navigator.clipboard.writeText(text);
+  const btn = document.getElementById("btn-copy");
+  const prev = btn.textContent;
+  btn.textContent = "COPIED TO CLIPBOARD";
+  setTimeout(() => { btn.textContent = prev; }, 1400);
+});
+
+updateRouteView();
+</script>
+</body>
+</html>

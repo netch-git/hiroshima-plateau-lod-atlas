@@ -1,0 +1,19 @@
+# Large archives and video renders
+*.zip
+*.mp4
+dist/*.mp4
+clips/
+Photos-1-001/
+Photos-1-001.zip
+
+# Python / Environment
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
