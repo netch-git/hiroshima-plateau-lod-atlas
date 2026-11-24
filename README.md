@@ -1,6 +1,6 @@
 # Hiroshima PLATEAU 2024 — LOD2 & LOD1 Coverage Atlas & Drone Flow
 
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-Live_Demo-F38020?logo=cloudflare&logoColor=white)](https://hiroshima-plateau-lod-atlas.pages.dev)
+[![Cloudflare Deployment](https://img.shields.io/badge/Cloudflare-Live_Demo-F38020?logo=cloudflare&logoColor=white)](https://hiroshima-plateau-lod-atlas.ky-netch.workers.dev)
 [![Google Colab](https://img.shields.io/badge/Google_Colab-Gate_1_Pipeline-F9AB00?logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/netch-git/hiroshima-plateau-lod-atlas/blob/main/hiroshima_gate1_pipeline.ipynb)
 [![Project PLATEAU](https://img.shields.io/badge/Project_PLATEAU-2024_CityGML-005BAC)](https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
@@ -11,7 +11,7 @@
 
 ## 🏛️ Live Web Atlas
 
-- **URL**: [https://hiroshima-plateau-lod-atlas.pages.dev](https://hiroshima-plateau-lod-atlas.pages.dev)
+- **URL**: [https://hiroshima-plateau-lod-atlas.ky-netch.workers.dev](https://hiroshima-plateau-lod-atlas.ky-netch.workers.dev)
 - **デザイン**: スイスモダン・ノートブック × モダンブルータリズム（美術館図録スタイル）
 - **機能**:
   - 国土地理院タイル切替（淡色地図 / 標準地図 / 全国最新写真）
