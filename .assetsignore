@@ -11,6 +11,10 @@ node_modules
 .git
 .DS_Store
 .npmrc
+wrangler.jsonc
+.gitignore
+.assetsignore
+AGENTS.md
 
 # Exclude large non-web assets from Cloudflare deployment
 *.zip
