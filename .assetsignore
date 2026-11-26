@@ -11,3 +11,17 @@ node_modules
 .git
 .DS_Store
 .npmrc
+
+# Exclude large non-web assets from Cloudflare deployment
+*.zip
+*.mp4
+*.ipynb
+*.md
+.agents
+Photos-1-001
+clips
+dist
+keyframes
+assets
+desktop.ini
+**/desktop.ini

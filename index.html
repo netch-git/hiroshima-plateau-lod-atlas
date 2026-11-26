@@ -97,6 +97,38 @@
     padding-left: 16px;
   }
 
+  .masthead-right {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: stretch;
+    border-left: var(--rule);
+  }
+
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--paper);
+    border-right: var(--rule-thin);
+    white-space: nowrap;
+  }
+
+  .nav-tab:last-child { border-right: none; }
+  .nav-tab:hover { background: var(--paper-alt); }
+  .nav-tab.active { background: var(--ink); color: var(--paper); }
+  .nav-tab.accent { color: var(--vermilion); }
+  .nav-tab.accent:hover { background: var(--vermilion); color: var(--paper); }
+
   .masthead-stats {
     display: flex;
     align-items: stretch;
@@ -578,18 +610,24 @@
       <h1 class="masthead-title">Hiroshima LOD2 / LOD1 Coverage Atlas</h1>
       <span class="masthead-sub">PROJECT PLATEAU 2024 VERIFIED INDEX · GSI TILES</span>
     </div>
-    <div class="masthead-stats">
-      <div class="stat-cell">
-        <span class="stat-k">LOD2 TEXTURED</span>
-        <span class="stat-v lod2" id="stat-lod2">—</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-k">LOD1 ONLY</span>
-        <span class="stat-v lod1" id="stat-lod1">—</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-k">TOTAL MESHES</span>
-        <span class="stat-v" id="stat-total">—</span>
+    <div class="masthead-right">
+      <nav class="nav-tabs" aria-label="Studio navigation">
+        <a class="nav-tab active" href="./index.html">01 / 2D ATLAS</a>
+        <a class="nav-tab accent" href="./studio3d.html">02 / 3D STUDIO →</a>
+      </nav>
+      <div class="masthead-stats">
+        <div class="stat-cell">
+          <span class="stat-k">LOD2 TEXTURED</span>
+          <span class="stat-v lod2" id="stat-lod2">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">LOD1 ONLY</span>
+          <span class="stat-v lod1" id="stat-lod1">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">TOTAL MESHES</span>
+          <span class="stat-v" id="stat-total">—</span>
+        </div>
       </div>
     </div>
   </header>

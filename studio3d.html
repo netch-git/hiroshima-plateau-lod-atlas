@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLATEAU 34100 / HIROSHIMA — 60fps Real-Time 3D Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.124/Build/Cesium/Cesium.js"></script>
+<style>
+  :root {
+    --paper: #F4F2ED;
+    --paper-alt: #EAE7DF;
+    --concrete: #DCD8CE;
+    --ink: #111111;
+    --ink-muted: #57554F;
+    --ink-faint: #8C8980;
+    --lod2: #0F5C3A;
+    --vermilion: #D92B1E;
+    --rule: 1.5px solid #111111;
+    --rule-thin: 1px solid #C8C4BA;
+    --sans: "Inter", "Helvetica Neue", "Noto Sans JP", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    display: grid;
+    grid-template-rows: 56px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .masthead {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    background: var(--paper);
+    border-bottom: var(--rule);
+    z-index: 1000;
+  }
+
+  .masthead-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 22px;
+  }
+
+  .plate-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 5px 9px;
+    text-transform: uppercase;
+  }
+
+  .masthead-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  .masthead-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+    border-left: var(--rule-thin);
+    padding-left: 16px;
+  }
+
+  .masthead-right {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: stretch;
+    border-left: var(--rule);
+  }
+
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--paper);
+    border-right: var(--rule-thin);
+    white-space: nowrap;
+  }
+
+  .nav-tab:last-child { border-right: none; }
+  .nav-tab:hover { background: var(--paper-alt); }
+  .nav-tab.active { background: var(--ink); color: var(--paper); }
+
+  .masthead-stats {
+    display: flex;
+    align-items: stretch;
+    border-left: var(--rule);
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 16px;
+    border-right: var(--rule-thin);
+    min-width: 112px;
+  }
+
+  .stat-cell:last-child { border-right: none; }
+
+  .stat-k {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .stat-v {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .stat-v.live { color: var(--lod2); }
+  .stat-v.rec { color: var(--vermilion); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .sidebar {
+    background: var(--paper);
+    border-right: var(--rule);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-track { background: var(--paper-alt); }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--ink); }
+
+  .section {
+    padding: 16px 20px;
+    border-bottom: var(--rule);
+  }
+
+  .section:last-child { border-bottom: none; }
+
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 11px;
+  }
+
+  .sec-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .sec-note {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: var(--rule);
+    background: var(--paper);
+  }
+
+  .grid-2 .seg-btn {
+    border-bottom: var(--rule);
+  }
+
+  .grid-2 .seg-btn:nth-child(2n) {
+    border-right: none;
+  }
+
+  .grid-2 .seg-btn:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+
+  .seg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: var(--rule);
+    background: var(--paper);
+  }
+
+  .seg-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-right: var(--rule);
+    padding: 9px 6px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn:hover { background: var(--paper-alt); }
+  .seg-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: var(--rule-thin);
+  }
+
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .slider-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+
+  .cam-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cam-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--paper);
+    border: var(--rule);
+    padding: 8px 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .cam-btn:hover { background: var(--paper-alt); }
+  .cam-btn.active { background: var(--ink); color: var(--paper); }
+
+  .cam-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    opacity: 0.72;
+  }
+
+  .btn-brutal {
+    appearance: none;
+    width: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    border: var(--rule);
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .btn-brutal:hover { background: var(--paper-alt); }
+  .btn-brutal.primary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-brutal.primary:hover { background: #2A2A2A; }
+  .btn-brutal.recording {
+    background: var(--vermilion);
+    color: var(--paper);
+    border-color: var(--vermilion);
+  }
+  .btn-brutal.active-toggle {
+    background: var(--lod2);
+    color: var(--paper);
+    border-color: var(--lod2);
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .action-row .btn-brutal { margin-top: 0; }
+
+  .hint-text {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    margin: 8px 0 0 0;
+  }
+
+  /* 3D Stage */
+  .stage {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    background: #1A1B1D;
+    overflow: hidden;
+  }
+
+  #cesiumContainer {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Hide Cesium default credit banner cleanly; credits shown in Swiss caption bar */
+  .cesium-widget-credits {
+    display: none !important;
+  }
+
+  .exhibit-caption {
+    position: absolute;
+    left: 18px;
+    bottom: 18px;
+    z-index: 800;
+    background: rgba(244, 242, 237, 0.94);
+    border: var(--rule);
+    padding: 9px 13px;
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.55;
+    pointer-events: none;
+    max-width: 560px;
+  }
+
+  .hud-readout {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    z-index: 800;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+  }
+
+  .load-banner {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    z-index: 850;
+    background: var(--paper);
+    border: var(--rule);
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+  }
+
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 48vh 1fr; }
+    .sidebar { border-right: none; border-bottom: var(--rule); }
+    .masthead-sub, .masthead-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="masthead">
+    <div class="masthead-left">
+      <span class="plate-tag">PLATE 34100</span>
+      <h1 class="masthead-title">Hiroshima 3D Real-Time Studio</h1>
+      <span class="masthead-sub">PLATEAU 2024 3D TILES · ZERO RENDER WAIT</span>
+    </div>
+    <div class="masthead-right">
+      <nav class="nav-tabs" aria-label="Studio navigation">
+        <a class="nav-tab" href="./index.html">← 01 / 2D ATLAS</a>
+        <a class="nav-tab active" href="./studio3d.html">02 / 3D STUDIO</a>
+      </nav>
+      <div class="masthead-stats">
+        <div class="stat-cell">
+          <span class="stat-k">SUN (JST)</span>
+          <span class="stat-v" id="stat-sun">16:30</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">STATUS</span>
+          <span class="stat-v live" id="stat-status">READY</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <!-- 01 / Material & Style -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">01 / Material &amp; Style</span>
+          <span class="sec-note">LOD2 3D TILES</span>
+        </div>
+        <div class="grid-2" id="style-controls">
+          <button class="seg-btn active" data-style="real">LOD2 REAL</button>
+          <button class="seg-btn" data-style="white">WHITE MODEL</button>
+          <button class="seg-btn" data-style="vermilion">SWISS VERMILION</button>
+          <button class="seg-btn" data-style="height">HEIGHT MAP</button>
+        </div>
+        <p class="hint-text">実写（LOD2 REAL）から石膏模型（WHITE）、45m超バーミリオン強調まで0秒で切り替えできます。</p>
+      </section>
+
+      <!-- 02 / Basemap & Shadows -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">02 / Basemap &amp; Shadows</span>
+          <span class="sec-note">GSI XYZ</span>
+        </div>
+        <div class="seg-grid" id="basemap-controls">
+          <button class="seg-btn active" data-map="pale">淡色地図</button>
+          <button class="seg-btn" data-map="std">標準地図</button>
+          <button class="seg-btn" data-map="photo">航空写真</button>
+        </div>
+        <div class="toggle-row">
+          <label class="chk-label"><input type="checkbox" id="chk-shadows" checked>SHADOWS</label>
+          <label class="chk-label"><input type="checkbox" id="chk-mono" checked>MONO BASE</label>
+          <label class="chk-label"><input type="checkbox" id="chk-bridges" checked>BRIDGES</label>
+        </div>
+      </section>
+
+      <!-- 03 / Sun & Time (JST) -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">03 / Sun &amp; Time (JST)</span>
+          <span class="sec-note" id="sun-date-label">2025-12-15</span>
+        </div>
+        <div class="seg-grid" id="date-controls">
+          <button class="seg-btn active" data-date="2025-12-15">12/15 夕暮</button>
+          <button class="seg-btn" data-date="2025-12-21">12/21 冬至</button>
+          <button class="seg-btn" data-date="2025-06-21">06/21 夏至</button>
+        </div>
+        <div class="slider-row">
+          <span>TIME</span>
+          <input type="range" id="time-slider" min="330" max="1170" step="5" value="990">
+          <span id="time-val">16:30</span>
+        </div>
+        <button class="btn-brutal" id="btn-timelapse">▶ PLAY SUN TIMELAPSE</button>
+      </section>
+
+      <!-- 04 / Camera & Drone Auto-Fly -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">04 / Camera &amp; Drone</span>
+          <span class="sec-note">DRAG / WHEEL</span>
+        </div>
+        <div class="cam-grid" id="cam-presets">
+          <button class="cam-btn active" data-cam="peace"><span>平和記念公園・原爆ドーム</span><span class="cam-tag">H 260m</span></button>
+          <button class="cam-btn" data-cam="station"><span>JR広島駅（南口・駅前大橋）</span><span class="cam-tag">H 240m</span></button>
+          <button class="cam-btn" data-cam="kamiyacho"><span>紙屋町・八丁堀</span><span class="cam-tag">H 250m</span></button>
+          <button class="cam-btn" data-cam="castle"><span>広島城・縮景園</span><span class="cam-tag">H 220m</span></button>
+          <button class="cam-btn" data-cam="delta"><span>都心デルタ俯瞰</span><span class="cam-tag">H 950m</span></button>
+        </div>
+        <button class="btn-brutal primary" id="btn-autofly">▶ AUTO-FLY DRONE (駅 → 平和公園)</button>
+      </section>
+
+      <!-- 05 / Capture & Record -->
+      <section class="section">
+        <div class="sec-head">
+          <span class="sec-num">05 / Capture &amp; Record</span>
+          <span class="sec-note">INSTANT EXPORT</span>
+        </div>
+        <div class="action-row">
+          <button class="btn-brutal primary" id="btn-png">CAPTURE PNG</button>
+          <button class="btn-brutal" id="btn-rec">● RECORD WEBM</button>
+        </div>
+        <p class="hint-text">WebGL キャンバスをそのまま 0 秒で PNG 保存、または 60fps WebM 動画として録画できます。</p>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <div id="cesiumContainer"></div>
+      <div class="load-banner" id="load-banner">LOADING PLATEAU 3D TILES...</div>
+      <div class="exhibit-caption">
+        <strong>FIG. 02</strong> — PLATEAU 2024 広島市 LOD2（中区・東区・南区）＋ 橋梁 LOD3 リアルタイム 3D 表示。<br>
+        出典：国土交通省 PLATEAU 2024（CC BY 4.0）・国土地理院タイル · Rendered in CesiumJS
+      </div>
+      <div class="hud-readout" id="hud-readout">ALT 260 m · HDG 10° · PITCH -24°</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const TILESETS = {
+  textured: [
+    "https://assets.cms.plateau.reearth.io/assets/c3/b0b031-11c9-47c8-90a7-404c5f4c186a/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2/tileset.json",
+    "https://assets.cms.plateau.reearth.io/assets/0a/7618a4-d9f9-4a3b-a1bb-a8000be1aa39/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2/tileset.json",
+    "https://assets.cms.plateau.reearth.io/assets/60/984e4f-a2d5-44c3-9b9a-0c2561d260bc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2/tileset.json"
+  ],
+  untextured: [
+    "https://assets.cms.plateau.reearth.io/assets/96/b46095-22bc-4190-b658-3ef163e36c9f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2_no_texture/tileset.json",
+    "https://assets.cms.plateau.reearth.io/assets/1e/8f7e65-212f-418b-b85a-47a6e0c2eecc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2_no_texture/tileset.json",
+    "https://assets.cms.plateau.reearth.io/assets/a0/c32169-a6f4-4a88-9132-eb2925f4106f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2_no_texture/tileset.json"
+  ],
+  bridges: [
+    "https://assets.cms.plateau.reearth.io/assets/a8/08e37d-8c97-4767-a357-cf202b60f371/34100_hiroshima-shi_city_2024_citygml_1_op_brid_3dtiles_lod3/tileset.json"
+  ]
+};
+
+const BASEMAPS = {
+  pale: "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",
+  std: "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
+  photo: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"
+};
+
+const CAMERA_PRESETS = {
+  peace:     { lon: 132.4536, lat: 34.3910, height: 260, heading: 10,  pitch: -24 },
+  station:   { lon: 132.4785, lat: 34.3930, height: 240, heading: -30, pitch: -22 },
+  kamiyacho: { lon: 132.4635, lat: 34.3895, height: 250, heading: -15, pitch: -25 },
+  castle:    { lon: 132.4590, lat: 34.3985, height: 220, heading: 0,   pitch: -25 },
+  delta:     { lon: 132.4660, lat: 34.3740, height: 950, heading: 0,   pitch: -32 }
+};
+
+function makeGsiProvider(key) {
+  return new Cesium.UrlTemplateImageryProvider({
+    url: BASEMAPS[key],
+    maximumLevel: 18,
+    credit: "国土地理院"
+  });
+}
+
+// Initialize Cesium Viewer without any Ion token
+const initialLayer = new Cesium.ImageryLayer(makeGsiProvider("pale"));
+initialLayer.saturation = 0.0;
+
+const viewer = new Cesium.Viewer("cesiumContainer", {
+  baseLayer: initialLayer,
+  terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+  baseLayerPicker: false,
+  geocoder: false,
+  homeButton: false,
+  infoBox: false,
+  sceneModePicker: false,
+  selectionIndicator: false,
+  timeline: false,
+  animation: false,
+  navigationHelpButton: false,
+  fullscreenButton: false,
+  shadows: true,
+  terrainShadows: Cesium.ShadowMode.RECEIVE_ONLY,
+  contextOptions: {
+    webgl: { preserveDrawingBuffer: true }
+  }
+});
+
+viewer.scene.globe.enableLighting = true;
+viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#DCD8CE");
+viewer.scene.highDynamicRange = true;
+viewer.scene.skyAtmosphere.show = true;
+viewer.scene.fog.enabled = true;
+viewer.scene.fog.density = 0.00018;
+viewer.shadowMap.softShadows = true;
+viewer.shadowMap.size = 2048;
+
+let currentImageryLayer = initialLayer;
+let isMonoBase = true;
+
+// Geoid height alignment (-34.0m GSIGEO2011 offset for EllipsoidTerrainProvider)
+function createGeoidOffsetMatrix(offsetMeters) {
+  const center = Cesium.Cartesian3.fromDegrees(132.465, 34.395, 0.0);
+  const shifted = Cesium.Cartesian3.fromDegrees(132.465, 34.395, offsetMeters);
+  const translation = Cesium.Cartesian3.subtract(shifted, center, new Cesium.Cartesian3());
+  return Cesium.Matrix4.fromTranslation(translation);
+}
+
+const GEOID_MATRIX = createGeoidOffsetMatrix(-34.0);
+
+const state = {
+  style: "real",
+  dateStr: "2025-12-15",
+  minutesJst: 990,
+  texturedSets: [],
+  untexturedSets: [],
+  bridgeSets: [],
+  untexturedPromise: null,
+  timelapseRaf: null,
+  autoflyRaf: null,
+  recorder: null,
+  recChunks: [],
+  recTimer: null,
+  recStartMs: 0
+};
+
+function setBanner(msg) {
+  const el = document.getElementById("load-banner");
+  if (!msg) {
+    el.style.display = "none";
+  } else {
+    el.style.display = "block";
+    el.textContent = msg;
+  }
+}
+
+async function loadTilesetGroup(urls, showInitial) {
+  const loaded = [];
+  for (const url of urls) {
+    const ts = await Cesium.Cesium3DTileset.fromUrl(url, {
+      maximumScreenSpaceError: 12,
+      shadows: Cesium.ShadowMode.ENABLED
+    });
+    ts.modelMatrix = GEOID_MATRIX;
+    ts.show = showInitial;
+    viewer.scene.primitives.add(ts);
+    loaded.push(ts);
+  }
+  return loaded;
+}
+
+async function ensureUntexturedLoaded() {
+  if (state.untexturedSets.length > 0) return;
+  if (!state.untexturedPromise) {
+    setBanner("LOADING ARCHITECTURAL MODEL...");
+    state.untexturedPromise = loadTilesetGroup(TILESETS.untextured, false).then(sets => {
+      state.untexturedSets = sets;
+      setBanner(null);
+      return sets;
+    });
+  }
+  await state.untexturedPromise;
+}
+
+const HEIGHT_DEFINE =
+  "(${feature['bldg:measuredHeight']} !== undefined && ${feature['bldg:measuredHeight']} !== null) " +
+  "? Number(${feature['bldg:measuredHeight']}) " +
+  ": (Number(${_zmax}) - Number(${_zmin}))";
+
+function buildStyleForMode(mode) {
+  if (mode === "white") {
+    return new Cesium.Cesium3DTileStyle({
+      color: "color('#EAE7DF', 1.0)"
+    });
+  }
+  if (mode === "vermilion") {
+    return new Cesium.Cesium3DTileStyle({
+      defines: { h: HEIGHT_DEFINE },
+      color: {
+        conditions: [
+          ["${h} >= 45", "color('#D92B1E', 1.0)"],
+          ["true", "color('#E7E4DC', 1.0)"]
+        ]
+      }
+    });
+  }
+  if (mode === "height") {
+    return new Cesium.Cesium3DTileStyle({
+      defines: { h: HEIGHT_DEFINE },
+      color: {
+        conditions: [
+          ["${h} >= 60", "color('#D92B1E', 1.0)"],
+          ["${h} >= 30", "color('#0F5C3A', 1.0)"],
+          ["${h} >= 15", "color('#8C8980', 1.0)"],
+          ["true", "color('#DCD8CE', 1.0)"]
+        ]
+      }
+    });
+  }
+  return undefined;
+}
+
+async function applyStyleMode(mode) {
+  state.style = mode;
+  if (mode === "real") {
+    state.texturedSets.forEach(ts => { ts.show = true; });
+    state.untexturedSets.forEach(ts => { ts.show = false; });
+    state.bridgeSets.forEach(ts => { ts.style = undefined; });
+    return;
+  }
+
+  await ensureUntexturedLoaded();
+  const tileStyle = buildStyleForMode(mode);
+  state.texturedSets.forEach(ts => { ts.show = false; });
+  state.untexturedSets.forEach(ts => {
+    ts.style = tileStyle;
+    ts.show = true;
+  });
+  const bridgeColor = mode === "height" ? "#57554F" : "#C8C4BA";
+  state.bridgeSets.forEach(ts => {
+    ts.style = new Cesium.Cesium3DTileStyle({ color: `color('${bridgeColor}', 1.0)` });
+  });
+}
+
+function updateSunClock() {
+  const totalMin = Math.round(state.minutesJst);
+  const hh = Math.floor(totalMin / 60);
+  const mm = totalMin % 60;
+  const hhStr = String(hh).padStart(2, "0");
+  const mmStr = String(mm).padStart(2, "0");
+  const label = `${hhStr}:${mmStr}`;
+
+  document.getElementById("time-slider").value = String(totalMin);
+  document.getElementById("time-val").textContent = label;
+  document.getElementById("stat-sun").textContent = label;
+  document.getElementById("sun-date-label").textContent = state.dateStr;
+
+  const iso = `${state.dateStr}T${hhStr}:${mmStr}:00+09:00`;
+  viewer.clock.currentTime = Cesium.JulianDate.fromIso8601(iso);
+}
+
+function flyToPreset(key, duration = 1.1) {
+  stopAutoFly();
+  const p = CAMERA_PRESETS[key];
+  viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.height),
+    orientation: {
+      heading: Cesium.Math.toRadians(p.heading),
+      pitch: Cesium.Math.toRadians(p.pitch),
+      roll: 0.0
+    },
+    duration
+  });
+}
+
+function stopAutoFly() {
+  if (state.autoflyRaf) {
+    cancelAnimationFrame(state.autoflyRaf);
+    state.autoflyRaf = null;
+  }
+  const btn = document.getElementById("btn-autofly");
+  btn.textContent = "▶ AUTO-FLY DRONE (駅 → 平和公園)";
+  btn.classList.remove("active-toggle");
+}
+
+function startAutoFly() {
+  const waypoints = [
+    { lon: 132.4788, lat: 34.3948, h: 175, hdg: -98,  pitch: -18 },
+    { lon: 132.4715, lat: 34.3944, h: 195, hdg: -96,  pitch: -20 },
+    { lon: 132.4638, lat: 34.3940, h: 185, hdg: -92,  pitch: -21 },
+    { lon: 132.4572, lat: 34.3935, h: 165, hdg: -82,  pitch: -23 },
+    { lon: 132.4536, lat: 34.3916, h: 150, hdg: 12,   pitch: -25 }
+  ];
+  const durationMs = 18000;
+  const startMs = performance.now();
+  const btn = document.getElementById("btn-autofly");
+  btn.textContent = "■ STOP DRONE FLIGHT";
+  btn.classList.add("active-toggle");
+
+  function step(now) {
+    const rawT = Math.min(1.0, (now - startMs) / durationMs);
+    // Smoothstep easing
+    const t = rawT * rawT * (3 - 2 * rawT);
+    const segFloat = t * (waypoints.length - 1);
+    const i = Math.min(waypoints.length - 2, Math.floor(segFloat));
+    const localT = segFloat - i;
+    const a = waypoints[i];
+    const b = waypoints[i + 1];
+
+    // Shortest-angle interpolation for heading
+    let dHdg = ((b.hdg - a.hdg + 540) % 360) - 180;
+    const lon = a.lon + (b.lon - a.lon) * localT;
+    const lat = a.lat + (b.lat - a.lat) * localT;
+    const h = a.h + (b.h - a.h) * localT;
+    const hdg = a.hdg + dHdg * localT;
+    const pitch = a.pitch + (b.pitch - a.pitch) * localT;
+
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(lon, lat, h),
+      orientation: {
+        heading: Cesium.Math.toRadians(hdg),
+        pitch: Cesium.Math.toRadians(pitch),
+        roll: 0.0
+      }
+    });
+
+    if (rawT < 1.0 && state.autoflyRaf !== null) {
+      state.autoflyRaf = requestAnimationFrame(step);
+    } else {
+      stopAutoFly();
+    }
+  }
+  state.autoflyRaf = requestAnimationFrame(step);
+}
+
+// Live camera telemetry HUD
+viewer.camera.changed.addEventListener(() => {
+  const carto = viewer.camera.positionCartographic;
+  const alt = Math.round(carto.height);
+  const hdg = Math.round(Cesium.Math.toDegrees(viewer.camera.heading));
+  const pitch = Math.round(Cesium.Math.toDegrees(viewer.camera.pitch));
+  document.getElementById("hud-readout").textContent =
+    `ALT ${alt} m · HDG ${hdg}° · PITCH ${pitch}°`;
+});
+
+// Allow manual mouse interaction to interrupt auto-fly cleanly
+viewer.scene.canvas.addEventListener("pointerdown", () => {
+  if (state.autoflyRaf) stopAutoFly();
+});
+
+// Style switcher
+document.querySelectorAll("#style-controls .seg-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    document.querySelectorAll("#style-controls .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    await applyStyleMode(btn.dataset.style);
+  });
+});
+
+// Basemap switcher
+document.querySelectorAll("#basemap-controls .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#basemap-controls .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const mapKey = btn.dataset.map;
+    viewer.imageryLayers.remove(currentImageryLayer, true);
+    currentImageryLayer = new Cesium.ImageryLayer(makeGsiProvider(mapKey));
+    if (mapKey === "photo") {
+      isMonoBase = false;
+      document.getElementById("chk-mono").checked = false;
+    }
+    currentImageryLayer.saturation = isMonoBase ? 0.0 : 1.0;
+    viewer.imageryLayers.add(currentImageryLayer, 0);
+  });
+});
+
+document.getElementById("chk-shadows").addEventListener("change", e => {
+  viewer.shadows = e.target.checked;
+});
+
+document.getElementById("chk-mono").addEventListener("change", e => {
+  isMonoBase = e.target.checked;
+  currentImageryLayer.saturation = isMonoBase ? 0.0 : 1.0;
+});
+
+document.getElementById("chk-bridges").addEventListener("change", e => {
+  state.bridgeSets.forEach(ts => { ts.show = e.target.checked; });
+});
+
+// Sun controls
+document.querySelectorAll("#date-controls .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#date-controls .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.dateStr = btn.dataset.date;
+    updateSunClock();
+  });
+});
+
+document.getElementById("time-slider").addEventListener("input", e => {
+  state.minutesJst = parseInt(e.target.value, 10);
+  updateSunClock();
+});
+
+document.getElementById("btn-timelapse").addEventListener("click", () => {
+  const btn = document.getElementById("btn-timelapse");
+  if (state.timelapseRaf) {
+    cancelAnimationFrame(state.timelapseRaf);
+    state.timelapseRaf = null;
+    btn.textContent = "▶ PLAY SUN TIMELAPSE";
+    btn.classList.remove("active-toggle");
+    return;
+  }
+  btn.textContent = "■ STOP SUN TIMELAPSE";
+  btn.classList.add("active-toggle");
+  let last = performance.now();
+  function tick(now) {
+    const dt = (now - last) / 1000.0;
+    last = now;
+    state.minutesJst += dt * 75.0; // 75 min per real second
+    if (state.minutesJst > 1140) state.minutesJst = 360;
+    updateSunClock();
+    state.timelapseRaf = requestAnimationFrame(tick);
+  }
+  state.timelapseRaf = requestAnimationFrame(tick);
+});
+
+// Camera preset buttons
+document.querySelectorAll("#cam-presets .cam-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#cam-presets .cam-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    flyToPreset(btn.dataset.cam, 1.0);
+  });
+});
+
+document.getElementById("btn-autofly").addEventListener("click", () => {
+  if (state.autoflyRaf) {
+    stopAutoFly();
+  } else {
+    startAutoFly();
+  }
+});
+
+// Instant PNG capture
+document.getElementById("btn-png").addEventListener("click", () => {
+  viewer.render();
+  const dataUrl = viewer.scene.canvas.toDataURL("image/png");
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = `hiroshima_3d_${state.style}_${Date.now()}.png`;
+  a.click();
+});
+
+// 60fps WebM Video Recorder
+document.getElementById("btn-rec").addEventListener("click", () => {
+  const btn = document.getElementById("btn-rec");
+  const statusEl = document.getElementById("stat-status");
+
+  if (state.recorder && state.recorder.state === "recording") {
+    state.recorder.stop();
+    clearInterval(state.recTimer);
+    btn.textContent = "● RECORD WEBM";
+    btn.classList.remove("recording");
+    statusEl.textContent = "READY";
+    statusEl.className = "stat-v live";
+    return;
+  }
+
+  const stream = viewer.scene.canvas.captureStream(60);
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+  state.recChunks = [];
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+  recorder.ondataavailable = e => {
+    if (e.data && e.data.size > 0) state.recChunks.push(e.data);
+  };
+  recorder.onstop = () => {
+    const blob = new Blob(state.recChunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hiroshima_3d_${state.style}_${Date.now()}.webm`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  recorder.start(200);
+  state.recorder = recorder;
+  state.recStartMs = performance.now();
+  btn.textContent = "■ STOP REC (00s)";
+  btn.classList.add("recording");
+  statusEl.textContent = "REC 00s";
+  statusEl.className = "stat-v rec";
+
+  state.recTimer = setInterval(() => {
+    const sec = Math.floor((performance.now() - state.recStartMs) / 1000);
+    const sStr = String(sec).padStart(2, "0") + "s";
+    btn.textContent = `■ STOP REC (${sStr})`;
+    statusEl.textContent = `REC ${sStr}`;
+  }, 500);
+});
+
+// Initial boot
+(async function boot() {
+  updateSunClock();
+  flyToPreset("peace", 0.0);
+
+  const [textured, bridges] = await Promise.all([
+    loadTilesetGroup(TILESETS.textured, true),
+    loadTilesetGroup(TILESETS.bridges, true)
+  ]);
+  state.texturedSets = textured;
+  state.bridgeSets = bridges;
+  setBanner(null);
+})();
+</script>
+</body>
+</html>
