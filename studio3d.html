@@ -133,9 +133,9 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 0 16px;
+    padding: 0 14px;
     border-right: var(--rule-thin);
-    min-width: 112px;
+    min-width: 96px;
   }
 
   .stat-cell:last-child { border-right: none; }
@@ -150,7 +150,7 @@
 
   .stat-v {
     font-family: var(--mono);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.15;
     margin-top: 2px;
@@ -179,7 +179,7 @@
   .sidebar::-webkit-scrollbar-thumb { background: var(--ink); }
 
   .section {
-    padding: 16px 20px;
+    padding: 15px 20px;
     border-bottom: var(--rule);
   }
 
@@ -189,7 +189,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 11px;
+    margin-bottom: 10px;
   }
 
   .sec-num {
@@ -233,18 +233,25 @@
     background: var(--paper);
   }
 
+  .seg-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: var(--rule);
+    background: var(--paper);
+  }
+
   .seg-btn {
     appearance: none;
     background: transparent;
     border: none;
     border-right: var(--rule);
-    padding: 9px 6px;
+    padding: 8px 6px;
     font-family: var(--mono);
     font-size: 10.5px;
     font-weight: 500;
     color: var(--ink);
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
+    transition: background 0.1s, color 0.1s;
   }
 
   .seg-btn:last-child { border-right: none; }
@@ -255,6 +262,15 @@
     font-weight: 600;
   }
 
+  .area-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: var(--rule-thin);
+  }
+
   .toggle-row {
     display: flex;
     align-items: center;
@@ -262,20 +278,41 @@
     margin-top: 10px;
     padding-top: 10px;
     border-top: var(--rule-thin);
+    gap: 8px;
   }
 
   .chk-label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10.5px;
     cursor: pointer;
     user-select: none;
   }
 
+  .quality-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: var(--rule-thin);
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+
+  .quality-box .seg-grid-2 {
+    width: 140px;
+  }
+
+  .quality-box .seg-btn {
+    padding: 5px 6px;
+    font-size: 10px;
+  }
+
   .slider-row {
-    margin-top: 12px;
+    margin-top: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -327,7 +364,7 @@
     background: var(--paper);
     color: var(--ink);
     border: var(--rule);
-    padding: 9px 10px;
+    padding: 8px 10px;
     font-family: var(--mono);
     font-size: 11px;
     font-weight: 600;
@@ -370,12 +407,11 @@
     margin: 8px 0 0 0;
   }
 
-  /* 3D Stage */
   .stage {
     position: relative;
     height: 100%;
     width: 100%;
-    background: #1A1B1D;
+    background: var(--concrete);
     overflow: hidden;
   }
 
@@ -384,7 +420,6 @@
     height: 100%;
   }
 
-  /* Hide Cesium default credit banner cleanly; credits shown in Swiss caption bar */
   .cesium-widget-credits {
     display: none !important;
   }
@@ -396,7 +431,7 @@
     z-index: 800;
     background: rgba(244, 242, 237, 0.94);
     border: var(--rule);
-    padding: 9px 13px;
+    padding: 8px 12px;
     font-family: var(--mono);
     font-size: 10px;
     line-height: 1.55;
@@ -446,7 +481,7 @@
     <div class="masthead-left">
       <span class="plate-tag">PLATE 34100</span>
       <h1 class="masthead-title">Hiroshima 3D Real-Time Studio</h1>
-      <span class="masthead-sub">PLATEAU 2024 3D TILES · ZERO RENDER WAIT</span>
+      <span class="masthead-sub">PLATEAU 2024 3D TILES · ON-DEMAND ENGINE</span>
     </div>
     <div class="masthead-right">
       <nav class="nav-tabs" aria-label="Studio navigation">
@@ -454,6 +489,14 @@
         <a class="nav-tab active" href="./studio3d.html">02 / 3D STUDIO</a>
       </nav>
       <div class="masthead-stats">
+        <div class="stat-cell">
+          <span class="stat-k">RENDER</span>
+          <span class="stat-v live" id="stat-render">IDLE</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">TILES</span>
+          <span class="stat-v" id="stat-tiles">0</span>
+        </div>
         <div class="stat-cell">
           <span class="stat-k">SUN (JST)</span>
           <span class="stat-v" id="stat-sun">16:30</span>
@@ -472,22 +515,28 @@
       <section class="section">
         <div class="sec-head">
           <span class="sec-num">01 / Material &amp; Style</span>
-          <span class="sec-note">LOD2 3D TILES</span>
+          <span class="sec-note">WHITE DEFAULT</span>
         </div>
         <div class="grid-2" id="style-controls">
-          <button class="seg-btn active" data-style="real">LOD2 REAL</button>
-          <button class="seg-btn" data-style="white">WHITE MODEL</button>
+          <button class="seg-btn active" data-style="white">WHITE MODEL</button>
           <button class="seg-btn" data-style="vermilion">SWISS VERMILION</button>
           <button class="seg-btn" data-style="height">HEIGHT MAP</button>
+          <button class="seg-btn" data-style="real">LOD2 REAL (重)</button>
         </div>
-        <p class="hint-text">実写（LOD2 REAL）から石膏模型（WHITE）、45m超バーミリオン強調まで0秒で切り替えできます。</p>
+        <p class="hint-text">軽量な石膏模型（WHITE MODEL）が初期表示です。45m超の強調や実写テクスチャも切替可能。</p>
       </section>
 
-      <!-- 02 / Basemap & Shadows -->
+      <!-- 02 / Area & Basemap -->
       <section class="section">
         <div class="sec-head">
-          <span class="sec-num">02 / Basemap &amp; Shadows</span>
+          <span class="sec-num">02 / Area &amp; Basemap</span>
           <span class="sec-note">GSI XYZ</span>
+        </div>
+        <div class="area-grid">
+          <label class="chk-label"><input type="checkbox" class="area-chk" data-area="naka" checked>中区 (平和公園・紙屋町)</label>
+          <label class="chk-label"><input type="checkbox" class="area-chk" data-area="minami">南区 (JR広島駅南)</label>
+          <label class="chk-label"><input type="checkbox" class="area-chk" data-area="higashi">東区 (JR広島駅北)</label>
+          <label class="chk-label"><input type="checkbox" class="area-chk" data-area="bridges">橋梁 LOD3</label>
         </div>
         <div class="seg-grid" id="basemap-controls">
           <button class="seg-btn active" data-map="pale">淡色地図</button>
@@ -495,9 +544,15 @@
           <button class="seg-btn" data-map="photo">航空写真</button>
         </div>
         <div class="toggle-row">
-          <label class="chk-label"><input type="checkbox" id="chk-shadows" checked>SHADOWS</label>
+          <label class="chk-label"><input type="checkbox" id="chk-shadows">SHADOWS</label>
           <label class="chk-label"><input type="checkbox" id="chk-mono" checked>MONO BASE</label>
-          <label class="chk-label"><input type="checkbox" id="chk-bridges" checked>BRIDGES</label>
+        </div>
+        <div class="quality-box">
+          <span>DETAIL (SSE)</span>
+          <div class="seg-grid-2" id="quality-controls">
+            <button class="seg-btn active" data-sse="32">LIGHT (32)</button>
+            <button class="seg-btn" data-sse="16">HIGH (16)</button>
+          </div>
         </div>
       </section>
 
@@ -546,15 +601,15 @@
           <button class="btn-brutal primary" id="btn-png">CAPTURE PNG</button>
           <button class="btn-brutal" id="btn-rec">● RECORD WEBM</button>
         </div>
-        <p class="hint-text">WebGL キャンバスをそのまま 0 秒で PNG 保存、または 60fps WebM 動画として録画できます。</p>
+        <p class="hint-text">オンデマンド描画で待機ゼロ。PNG保存や30fps WebM録画もワンクリックで実行できます。</p>
       </section>
     </aside>
 
     <section class="stage">
       <div id="cesiumContainer"></div>
-      <div class="load-banner" id="load-banner">LOADING PLATEAU 3D TILES...</div>
+      <div class="load-banner" id="load-banner">LOADING NAKA-KU WHITE MODEL...</div>
       <div class="exhibit-caption">
-        <strong>FIG. 02</strong> — PLATEAU 2024 広島市 LOD2（中区・東区・南区）＋ 橋梁 LOD3 リアルタイム 3D 表示。<br>
+        <strong>FIG. 02</strong> — PLATEAU 2024 広島市 LOD2 3D Tiles オンデマンド表示。<br>
         出典：国土交通省 PLATEAU 2024（CC BY 4.0）・国土地理院タイル · Rendered in CesiumJS
       </div>
       <div class="hud-readout" id="hud-readout">ALT 260 m · HDG 10° · PITCH -24°</div>
@@ -563,20 +618,23 @@
 </div>
 
 <script>
-const TILESETS = {
-  textured: [
-    "https://assets.cms.plateau.reearth.io/assets/c3/b0b031-11c9-47c8-90a7-404c5f4c186a/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2/tileset.json",
-    "https://assets.cms.plateau.reearth.io/assets/0a/7618a4-d9f9-4a3b-a1bb-a8000be1aa39/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2/tileset.json",
-    "https://assets.cms.plateau.reearth.io/assets/60/984e4f-a2d5-44c3-9b9a-0c2561d260bc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2/tileset.json"
-  ],
-  untextured: [
-    "https://assets.cms.plateau.reearth.io/assets/96/b46095-22bc-4190-b658-3ef163e36c9f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2_no_texture/tileset.json",
-    "https://assets.cms.plateau.reearth.io/assets/1e/8f7e65-212f-418b-b85a-47a6e0c2eecc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2_no_texture/tileset.json",
-    "https://assets.cms.plateau.reearth.io/assets/a0/c32169-a6f4-4a88-9132-eb2925f4106f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2_no_texture/tileset.json"
-  ],
-  bridges: [
-    "https://assets.cms.plateau.reearth.io/assets/a8/08e37d-8c97-4767-a357-cf202b60f371/34100_hiroshima-shi_city_2024_citygml_1_op_brid_3dtiles_lod3/tileset.json"
-  ]
+const WARD_URLS = {
+  naka: {
+    untextured: "https://assets.cms.plateau.reearth.io/assets/96/b46095-22bc-4190-b658-3ef163e36c9f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2_no_texture/tileset.json",
+    textured:   "https://assets.cms.plateau.reearth.io/assets/c3/b0b031-11c9-47c8-90a7-404c5f4c186a/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34101_naka-ku_lod2/tileset.json"
+  },
+  minami: {
+    untextured: "https://assets.cms.plateau.reearth.io/assets/a0/c32169-a6f4-4a88-9132-eb2925f4106f/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2_no_texture/tileset.json",
+    textured:   "https://assets.cms.plateau.reearth.io/assets/60/984e4f-a2d5-44c3-9b9a-0c2561d260bc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34103_minami-ku_lod2/tileset.json"
+  },
+  higashi: {
+    untextured: "https://assets.cms.plateau.reearth.io/assets/1e/8f7e65-212f-418b-b85a-47a6e0c2eecc/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2_no_texture/tileset.json",
+    textured:   "https://assets.cms.plateau.reearth.io/assets/0a/7618a4-d9f9-4a3b-a1bb-a8000be1aa39/34100_hiroshima-shi_city_2024_citygml_1_op_bldg_3dtiles_34102_higashi-ku_lod2/tileset.json"
+  },
+  bridges: {
+    untextured: "https://assets.cms.plateau.reearth.io/assets/a8/08e37d-8c97-4767-a357-cf202b60f371/34100_hiroshima-shi_city_2024_citygml_1_op_brid_3dtiles_lod3/tileset.json",
+    textured:   "https://assets.cms.plateau.reearth.io/assets/a8/08e37d-8c97-4767-a357-cf202b60f371/34100_hiroshima-shi_city_2024_citygml_1_op_brid_3dtiles_lod3/tileset.json"
+  }
 };
 
 const BASEMAPS = {
@@ -601,13 +659,15 @@ function makeGsiProvider(key) {
   });
 }
 
-// Initialize Cesium Viewer without any Ion token
+// Initialize Cesium Viewer with strict zero-idle-GPU and zero-swapchain-stall settings
 const initialLayer = new Cesium.ImageryLayer(makeGsiProvider("pale"));
 initialLayer.saturation = 0.0;
 
 const viewer = new Cesium.Viewer("cesiumContainer", {
   baseLayer: initialLayer,
   terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+  requestRenderMode: true,
+  maximumRenderTimeChange: Infinity,
   baseLayerPicker: false,
   geocoder: false,
   homeButton: false,
@@ -618,26 +678,29 @@ const viewer = new Cesium.Viewer("cesiumContainer", {
   animation: false,
   navigationHelpButton: false,
   fullscreenButton: false,
-  shadows: true,
-  terrainShadows: Cesium.ShadowMode.RECEIVE_ONLY,
-  contextOptions: {
-    webgl: { preserveDrawingBuffer: true }
-  }
+  skyBox: false,
+  sun: false,
+  moon: false,
+  shadows: false,
+  terrainShadows: Cesium.ShadowMode.DISABLED,
+  msaaSamples: 1
 });
 
+viewer.resolutionScale = 1.0;
+viewer.scene.highDynamicRange = false;
+viewer.scene.fog.enabled = false;
 viewer.scene.globe.enableLighting = true;
 viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#DCD8CE");
-viewer.scene.highDynamicRange = true;
+viewer.scene.globe.maximumScreenSpaceError = 4;
 viewer.scene.skyAtmosphere.show = true;
-viewer.scene.fog.enabled = true;
-viewer.scene.fog.density = 0.00018;
-viewer.shadowMap.softShadows = true;
-viewer.shadowMap.size = 2048;
+viewer.shadowMap.softShadows = false;
+viewer.shadowMap.size = 1024;
+viewer.shadowMap.maximumDistance = 1200.0;
 
 let currentImageryLayer = initialLayer;
 let isMonoBase = true;
 
-// Geoid height alignment (-34.0m GSIGEO2011 offset for EllipsoidTerrainProvider)
+// GSIGEO2011 geoid height alignment (-34.0m) for EllipsoidTerrainProvider
 function createGeoidOffsetMatrix(offsetMeters) {
   const center = Cesium.Cartesian3.fromDegrees(132.465, 34.395, 0.0);
   const shifted = Cesium.Cartesian3.fromDegrees(132.465, 34.395, offsetMeters);
@@ -648,19 +711,26 @@ function createGeoidOffsetMatrix(offsetMeters) {
 const GEOID_MATRIX = createGeoidOffsetMatrix(-34.0);
 
 const state = {
-  style: "real",
+  style: "white",
+  sse: 32,
+  shadows: false,
   dateStr: "2025-12-15",
   minutesJst: 990,
-  texturedSets: [],
-  untexturedSets: [],
-  bridgeSets: [],
-  untexturedPromise: null,
+  enabledAreas: {
+    naka: true,
+    minami: false,
+    higashi: false,
+    bridges: false
+  },
+  cache: {},      // key: `${area}:${variant}` -> Cesium3DTileset
+  loading: {},    // key -> Promise<Cesium3DTileset>
   timelapseRaf: null,
   autoflyRaf: null,
   recorder: null,
   recChunks: [],
   recTimer: null,
-  recStartMs: 0
+  recStartMs: 0,
+  frameStartMs: 0
 };
 
 function setBanner(msg) {
@@ -673,40 +743,17 @@ function setBanner(msg) {
   }
 }
 
-async function loadTilesetGroup(urls, showInitial) {
-  const loaded = [];
-  for (const url of urls) {
-    const ts = await Cesium.Cesium3DTileset.fromUrl(url, {
-      maximumScreenSpaceError: 12,
-      shadows: Cesium.ShadowMode.ENABLED
-    });
-    ts.modelMatrix = GEOID_MATRIX;
-    ts.show = showInitial;
-    viewer.scene.primitives.add(ts);
-    loaded.push(ts);
-  }
-  return loaded;
-}
-
-async function ensureUntexturedLoaded() {
-  if (state.untexturedSets.length > 0) return;
-  if (!state.untexturedPromise) {
-    setBanner("LOADING ARCHITECTURAL MODEL...");
-    state.untexturedPromise = loadTilesetGroup(TILESETS.untextured, false).then(sets => {
-      state.untexturedSets = sets;
-      setBanner(null);
-      return sets;
-    });
-  }
-  await state.untexturedPromise;
-}
-
 const HEIGHT_DEFINE =
   "(${feature['bldg:measuredHeight']} !== undefined && ${feature['bldg:measuredHeight']} !== null) " +
   "? Number(${feature['bldg:measuredHeight']}) " +
   ": (Number(${_zmax}) - Number(${_zmin}))";
 
-function buildStyleForMode(mode) {
+function buildStyleForMode(mode, isBridge) {
+  if (mode === "real") return undefined;
+  if (isBridge) {
+    const bc = mode === "height" ? "#57554F" : "#C8C4BA";
+    return new Cesium.Cesium3DTileStyle({ color: `color('${bc}', 1.0)` });
+  }
   if (mode === "white") {
     return new Cesium.Cesium3DTileStyle({
       color: "color('#EAE7DF', 1.0)"
@@ -739,26 +786,106 @@ function buildStyleForMode(mode) {
   return undefined;
 }
 
-async function applyStyleMode(mode) {
-  state.style = mode;
-  if (mode === "real") {
-    state.texturedSets.forEach(ts => { ts.show = true; });
-    state.untexturedSets.forEach(ts => { ts.show = false; });
-    state.bridgeSets.forEach(ts => { ts.style = undefined; });
-    return;
+async function getOrLoadTileset(area, variant) {
+  const key = `${area}:${variant}`;
+  if (state.cache[key]) return state.cache[key];
+  if (state.loading[key]) return state.loading[key];
+
+  const url = WARD_URLS[area][variant];
+  state.loading[key] = Cesium.Cesium3DTileset.fromUrl(url, {
+    maximumScreenSpaceError: state.sse,
+    dynamicScreenSpaceError: true,
+    dynamicScreenSpaceErrorDensity: 0.00278,
+    dynamicScreenSpaceErrorFactor: 4.0,
+    skipLevelOfDetail: true,
+    baseScreenSpaceError: 1024,
+    skipScreenSpaceErrorFactor: 16,
+    skipLevels: 1,
+    loadSiblings: false,
+    cullWithChildrenBounds: true,
+    cullRequestsWhileMoving: true,
+    cullRequestsWhileMovingMultiplier: 60.0,
+    foveatedScreenSpaceError: true,
+    cacheBytes: 128 * 1024 * 1024,
+    maximumCacheOverflowBytes: 64 * 1024 * 1024,
+    shadows: state.shadows ? Cesium.ShadowMode.ENABLED : Cesium.ShadowMode.DISABLED
+  }).then(ts => {
+    ts.modelMatrix = GEOID_MATRIX;
+    ts.show = false;
+    ts.tileLoad.addEventListener(() => {
+      updateTileCount();
+      viewer.scene.requestRender();
+    });
+    ts.allTilesLoaded.addEventListener(() => {
+      setBanner(null);
+      updateTileCount();
+      viewer.scene.requestRender();
+    });
+    viewer.scene.primitives.add(ts);
+    state.cache[key] = ts;
+    delete state.loading[key];
+    return ts;
+  });
+
+  return state.loading[key];
+}
+
+function updateTileCount() {
+  let loaded = 0;
+  for (const ts of Object.values(state.cache)) {
+    if (ts.show && ts._statistics) {
+      loaded += ts._statistics.numberOfTilesTotal || ts._statistics.visited || 0;
+    }
+  }
+  const visibleSelected = Object.values(state.cache).reduce((acc, ts) => {
+    return acc + (ts.show && ts.tilesLoaded ? 1 : 0);
+  }, 0);
+  document.getElementById("stat-tiles").textContent = loaded > 0 ? String(loaded) : String(visibleSelected);
+}
+
+async function syncTilesets() {
+  const activeVariant = state.style === "real" ? "textured" : "untextured";
+  const toLoad = [];
+
+  for (const [area, enabled] of Object.entries(state.enabledAreas)) {
+    const showUntex = enabled && activeVariant === "untextured";
+    const showTex = enabled && activeVariant === "textured";
+
+    const cachedUntex = state.cache[`${area}:untextured`];
+    const cachedTex = state.cache[`${area}:textured`];
+    if (cachedUntex) cachedUntex.show = showUntex;
+    if (cachedTex && area !== "bridges") cachedTex.show = showTex;
+
+    if (enabled) {
+      const targetVariant = area === "bridges" ? "untextured" : activeVariant;
+      if (!state.cache[`${area}:${targetVariant}`]) {
+        toLoad.push({ area, variant: targetVariant });
+      }
+    }
   }
 
-  await ensureUntexturedLoaded();
-  const tileStyle = buildStyleForMode(mode);
-  state.texturedSets.forEach(ts => { ts.show = false; });
-  state.untexturedSets.forEach(ts => {
-    ts.style = tileStyle;
-    ts.show = true;
-  });
-  const bridgeColor = mode === "height" ? "#57554F" : "#C8C4BA";
-  state.bridgeSets.forEach(ts => {
-    ts.style = new Cesium.Cesium3DTileStyle({ color: `color('${bridgeColor}', 1.0)` });
-  });
+  if (toLoad.length > 0) {
+    setBanner(`LOADING ${toLoad.map(x => x.area.toUpperCase()).join(" + ")}...`);
+    await Promise.all(toLoad.map(x => getOrLoadTileset(x.area, x.variant)));
+  } else {
+    setBanner(null);
+  }
+
+  // Apply visibility, style, SSE, and shadows strictly to active tilesets
+  for (const [key, ts] of Object.entries(state.cache)) {
+    const [area, variant] = key.split(":");
+    const enabled = state.enabledAreas[area];
+    const wantShow = enabled && (area === "bridges" ? variant === "untextured" : variant === activeVariant);
+    ts.show = wantShow;
+    ts.maximumScreenSpaceError = state.sse;
+    ts.shadows = state.shadows ? Cesium.ShadowMode.ENABLED : Cesium.ShadowMode.DISABLED;
+    if (wantShow) {
+      ts.style = buildStyleForMode(state.style, area === "bridges");
+    }
+  }
+
+  updateTileCount();
+  viewer.scene.requestRender();
 }
 
 function updateSunClock() {
@@ -776,10 +903,22 @@ function updateSunClock() {
 
   const iso = `${state.dateStr}T${hhStr}:${mmStr}:00+09:00`;
   viewer.clock.currentTime = Cesium.JulianDate.fromIso8601(iso);
+  viewer.scene.requestRender();
 }
 
-function flyToPreset(key, duration = 1.1) {
+async function ensureAreaEnabled(area) {
+  if (state.enabledAreas[area]) return;
+  state.enabledAreas[area] = true;
+  const chk = document.querySelector(`.area-chk[data-area="${area}"]`);
+  if (chk) chk.checked = true;
+  await syncTilesets();
+}
+
+async function flyToPreset(key, duration = 1.0) {
   stopAutoFly();
+  if (key === "station") {
+    await ensureAreaEnabled("minami");
+  }
   const p = CAMERA_PRESETS[key];
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.height),
@@ -790,6 +929,7 @@ function flyToPreset(key, duration = 1.1) {
     },
     duration
   });
+  viewer.scene.requestRender();
 }
 
 function stopAutoFly() {
@@ -802,7 +942,8 @@ function stopAutoFly() {
   btn.classList.remove("active-toggle");
 }
 
-function startAutoFly() {
+async function startAutoFly() {
+  await Promise.all([ensureAreaEnabled("naka"), ensureAreaEnabled("minami")]);
   const waypoints = [
     { lon: 132.4788, lat: 34.3948, h: 175, hdg: -98,  pitch: -18 },
     { lon: 132.4715, lat: 34.3944, h: 195, hdg: -96,  pitch: -20 },
@@ -818,7 +959,6 @@ function startAutoFly() {
 
   function step(now) {
     const rawT = Math.min(1.0, (now - startMs) / durationMs);
-    // Smoothstep easing
     const t = rawT * rawT * (3 - 2 * rawT);
     const segFloat = t * (waypoints.length - 1);
     const i = Math.min(waypoints.length - 2, Math.floor(segFloat));
@@ -826,8 +966,7 @@ function startAutoFly() {
     const a = waypoints[i];
     const b = waypoints[i + 1];
 
-    // Shortest-angle interpolation for heading
-    let dHdg = ((b.hdg - a.hdg + 540) % 360) - 180;
+    const dHdg = ((b.hdg - a.hdg + 540) % 360) - 180;
     const lon = a.lon + (b.lon - a.lon) * localT;
     const lat = a.lat + (b.lat - a.lat) * localT;
     const h = a.h + (b.h - a.h) * localT;
@@ -842,6 +981,7 @@ function startAutoFly() {
         roll: 0.0
       }
     });
+    viewer.scene.requestRender();
 
     if (rawT < 1.0 && state.autoflyRaf !== null) {
       state.autoflyRaf = requestAnimationFrame(step);
@@ -851,6 +991,18 @@ function startAutoFly() {
   }
   state.autoflyRaf = requestAnimationFrame(step);
 }
+
+// Render latency telemetry (preRender -> postRender)
+viewer.scene.preRender.addEventListener(() => {
+  state.frameStartMs = performance.now();
+});
+
+viewer.scene.postRender.addEventListener(() => {
+  if (state.frameStartMs > 0) {
+    const elapsed = Math.max(1, Math.round(performance.now() - state.frameStartMs));
+    document.getElementById("stat-render").textContent = `${elapsed} ms`;
+  }
+});
 
 // Live camera telemetry HUD
 viewer.camera.changed.addEventListener(() => {
@@ -862,7 +1014,7 @@ viewer.camera.changed.addEventListener(() => {
     `ALT ${alt} m · HDG ${hdg}° · PITCH ${pitch}°`;
 });
 
-// Allow manual mouse interaction to interrupt auto-fly cleanly
+// Interrupt auto-fly cleanly on user pointer drag
 viewer.scene.canvas.addEventListener("pointerdown", () => {
   if (state.autoflyRaf) stopAutoFly();
 });
@@ -872,7 +1024,16 @@ document.querySelectorAll("#style-controls .seg-btn").forEach(btn => {
   btn.addEventListener("click", async () => {
     document.querySelectorAll("#style-controls .seg-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    await applyStyleMode(btn.dataset.style);
+    state.style = btn.dataset.style;
+    await syncTilesets();
+  });
+});
+
+// Area checkboxes
+document.querySelectorAll(".area-chk").forEach(chk => {
+  chk.addEventListener("change", async e => {
+    state.enabledAreas[e.target.dataset.area] = e.target.checked;
+    await syncTilesets();
   });
 });
 
@@ -890,20 +1051,31 @@ document.querySelectorAll("#basemap-controls .seg-btn").forEach(btn => {
     }
     currentImageryLayer.saturation = isMonoBase ? 0.0 : 1.0;
     viewer.imageryLayers.add(currentImageryLayer, 0);
+    viewer.scene.requestRender();
   });
 });
 
-document.getElementById("chk-shadows").addEventListener("change", e => {
-  viewer.shadows = e.target.checked;
+document.getElementById("chk-shadows").addEventListener("change", async e => {
+  state.shadows = e.target.checked;
+  viewer.shadows = state.shadows;
+  viewer.terrainShadows = state.shadows ? Cesium.ShadowMode.RECEIVE_ONLY : Cesium.ShadowMode.DISABLED;
+  await syncTilesets();
 });
 
 document.getElementById("chk-mono").addEventListener("change", e => {
   isMonoBase = e.target.checked;
   currentImageryLayer.saturation = isMonoBase ? 0.0 : 1.0;
+  viewer.scene.requestRender();
 });
 
-document.getElementById("chk-bridges").addEventListener("change", e => {
-  state.bridgeSets.forEach(ts => { ts.show = e.target.checked; });
+// Detail (SSE) switcher
+document.querySelectorAll("#quality-controls .seg-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    document.querySelectorAll("#quality-controls .seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sse = parseInt(btn.dataset.sse, 10);
+    await syncTilesets();
+  });
 });
 
 // Sun controls
@@ -936,7 +1108,7 @@ document.getElementById("btn-timelapse").addEventListener("click", () => {
   function tick(now) {
     const dt = (now - last) / 1000.0;
     last = now;
-    state.minutesJst += dt * 75.0; // 75 min per real second
+    state.minutesJst += dt * 75.0;
     if (state.minutesJst > 1140) state.minutesJst = 360;
     updateSunClock();
     state.timelapseRaf = requestAnimationFrame(tick);
@@ -946,32 +1118,35 @@ document.getElementById("btn-timelapse").addEventListener("click", () => {
 
 // Camera preset buttons
 document.querySelectorAll("#cam-presets .cam-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
+  btn.addEventListener("click", async () => {
     document.querySelectorAll("#cam-presets .cam-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    flyToPreset(btn.dataset.cam, 1.0);
+    await flyToPreset(btn.dataset.cam, 1.0);
   });
 });
 
-document.getElementById("btn-autofly").addEventListener("click", () => {
+document.getElementById("btn-autofly").addEventListener("click", async () => {
   if (state.autoflyRaf) {
     stopAutoFly();
   } else {
-    startAutoFly();
+    await startAutoFly();
   }
 });
 
-// Instant PNG capture
+// Zero-penalty PNG capture via one-shot postRender listener
 document.getElementById("btn-png").addEventListener("click", () => {
-  viewer.render();
-  const dataUrl = viewer.scene.canvas.toDataURL("image/png");
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = `hiroshima_3d_${state.style}_${Date.now()}.png`;
-  a.click();
+  const removeListener = viewer.scene.postRender.addEventListener(() => {
+    removeListener();
+    const dataUrl = viewer.scene.canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `hiroshima_3d_${state.style}_${Date.now()}.png`;
+    a.click();
+  });
+  viewer.scene.requestRender();
 });
 
-// 60fps WebM Video Recorder
+// WebM Video Recorder (temporarily enables continuous render loop while recording)
 document.getElementById("btn-rec").addEventListener("click", () => {
   const btn = document.getElementById("btn-rec");
   const statusEl = document.getElementById("stat-status");
@@ -979,6 +1154,7 @@ document.getElementById("btn-rec").addEventListener("click", () => {
   if (state.recorder && state.recorder.state === "recording") {
     state.recorder.stop();
     clearInterval(state.recTimer);
+    viewer.scene.requestRenderMode = true;
     btn.textContent = "● RECORD WEBM";
     btn.classList.remove("recording");
     statusEl.textContent = "READY";
@@ -986,12 +1162,13 @@ document.getElementById("btn-rec").addEventListener("click", () => {
     return;
   }
 
-  const stream = viewer.scene.canvas.captureStream(60);
+  viewer.scene.requestRenderMode = false;
+  const stream = viewer.scene.canvas.captureStream(30);
   const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
     ? "video/webm;codecs=vp9"
     : "video/webm";
   state.recChunks = [];
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
   recorder.ondataavailable = e => {
     if (e.data && e.data.size > 0) state.recChunks.push(e.data);
   };
@@ -1021,18 +1198,19 @@ document.getElementById("btn-rec").addEventListener("click", () => {
   }, 500);
 });
 
-// Initial boot
+// Initial fast boot: only Naka-ku untextured White Model
 (async function boot() {
   updateSunClock();
-  flyToPreset("peace", 0.0);
-
-  const [textured, bridges] = await Promise.all([
-    loadTilesetGroup(TILESETS.textured, true),
-    loadTilesetGroup(TILESETS.bridges, true)
-  ]);
-  state.texturedSets = textured;
-  state.bridgeSets = bridges;
-  setBanner(null);
+  const p = CAMERA_PRESETS.peace;
+  viewer.camera.setView({
+    destination: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, p.height),
+    orientation: {
+      heading: Cesium.Math.toRadians(p.heading),
+      pitch: Cesium.Math.toRadians(p.pitch),
+      roll: 0.0
+    }
+  });
+  await syncTilesets();
 })();
 </script>
 </body>
